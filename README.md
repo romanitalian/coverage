@@ -1,5 +1,13 @@
 # coverage
 
+[![ci](https://github.com/romanitalian/coverage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/romanitalian/coverage/actions/workflows/ci.yml)
+[![coverage](https://raw.githubusercontent.com/romanitalian/coverage/badges/coverage.svg)](https://github.com/romanitalian/coverage/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/romanitalian/coverage)](https://github.com/romanitalian/coverage/releases)
+[![Go Reference](https://pkg.go.dev/badge/github.com/romanitalian/coverage.svg)](https://pkg.go.dev/github.com/romanitalian/coverage/cmd/coverage)
+[![Go Report Card](https://goreportcard.com/badge/github.com/romanitalian/coverage)](https://goreportcard.com/report/github.com/romanitalian/coverage)
+[![go](https://img.shields.io/github/go-mod/go-version/romanitalian/coverage)](go.mod)
+[![license](https://img.shields.io/github/license/romanitalian/coverage)](LICENSE)
+
 Exact, fast reports from Go coverage profiles: per package, file, function
 and line, a CI gate, and Cobertura, LCOV, Markdown, HTML or JSON output.
 Standard library only; it reads files and runs nothing.
@@ -60,8 +68,8 @@ go get -tool github.com/romanitalian/coverage/cmd/coverage             # Go 1.24
 | `-module` | from the nearest `go.mod` | module path stripped from names; without one, full paths are shown |
 | `-exclude` | | glob on the shown file or package path, repeatable: `cmd/...` (a subtree), `*_mock.go`, `internal/gen/*` |
 | `-fail-under` | off | exit 3 when total coverage is below this percentage |
-| `-hide-above` | off | hide rows at or above this percentage, to show what needs work |
-| `-format` | `table` | `table`, `json`, `markdown`, `html`, `cobertura`, `lcov` |
+| `-hide-above` | off | hide rows at or above this percentage (and rows without statements), to show what needs work |
+| `-format` | `table` | `table`, `json`, `markdown`, `html`, `cobertura`, `lcov`, `badge` (SVG) |
 | `-o` | stdout | write to a file |
 | `-list`, `-summary` | `true` | `lines` only: the list of lines, the per-file table |
 
@@ -123,6 +131,16 @@ test:
       coverage_report:
         coverage_format: cobertura
         path: coverage.xml
+```
+
+A coverage badge without an external service: `-format badge` writes a
+shields-style SVG (green at or above `-fail-under`, red below; otherwise a
+red-to-green scale). Commit it to a branch from CI and link it from the README;
+this repository does exactly that (see `.github/workflows/ci.yml`, job
+`badge`):
+
+```bash
+coverage packages -format badge -o coverage.svg
 ```
 
 Codecov, Coveralls and editor gutters read `-format lcov`. Cobertura and LCOV

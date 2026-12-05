@@ -42,3 +42,36 @@ jobs:
           go test -count=1 -coverpkg=./... -coverprofile=coverage.out ./...
           go run ./cmd/coverage packages -format markdown >> "$GITHUB_STEP_SUMMARY"
           go run ./cmd/coverage packages -fail-under 85
+
+  # On main only: draw the coverage badge with this tool and keep it on the
+  # orphan branch "badges", which the README links to. No external service.
+  badge:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, quality]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Draw the badge
+        run: |
+          go test -count=1 -coverpkg=./... -coverprofile=coverage.out ./...
+          go run ./cmd/coverage packages -format badge -o "$RUNNER_TEMP/coverage.svg"
+      - name: Publish to the badges branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth 1 origin badges; then
+            git switch -C badges FETCH_HEAD
+          else
+            git switch --orphan badges
+          fi
+          git rm -rq --cached . 2>/dev/null || true
+          cp "$RUNNER_TEMP/coverage.svg" coverage.svg
+          git add coverage.svg
+          git diff --cached --quiet && exit 0
+          git commit -qm "coverage badge for ${GITHUB_SHA::7}"
+          git push -q origin badges

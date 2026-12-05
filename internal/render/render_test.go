@@ -207,3 +207,29 @@ func mkdirAll(t *testing.T, name string, perm os.FileMode) {
 		t.Fatal(err)
 	}
 }
+
+func TestBadge(t *testing.T) {
+	d, _ := data(t)
+	dc := doc(d, render.Packages)
+	svg := write(t, "badge", dc, render.Options{})
+	if err := xml.Unmarshal([]byte(svg), new(struct{})); err != nil {
+		t.Fatalf("badge is not XML: %v\n%s", err, svg)
+	}
+	for _, want := range []string{"coverage: 50.0%", `fill="#fe7d37"`} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("badge lacks %q:\n%s", want, svg)
+		}
+	}
+	dc.Threshold = 40
+	if svg := write(t, "badge", dc, render.Options{}); !strings.Contains(svg, `fill="#4c1"`) {
+		t.Errorf("above the threshold must be green:\n%s", svg)
+	}
+	dc.Threshold = 60
+	if svg := write(t, "badge", dc, render.Options{}); !strings.Contains(svg, `fill="#e05d44"`) {
+		t.Errorf("below the threshold must be red:\n%s", svg)
+	}
+	dc.Total, dc.Threshold = report.Counts{}, -1
+	if svg := write(t, "badge", dc, render.Options{}); !strings.Contains(svg, "coverage: -") {
+		t.Errorf("empty badge:\n%s", svg)
+	}
+}

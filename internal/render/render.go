@@ -17,7 +17,7 @@ import (
 )
 
 // Formats lists the accepted -format values.
-var Formats = []string{"table", "json", "markdown", "html", "cobertura", "lcov"}
+var Formats = []string{"table", "json", "markdown", "html", "cobertura", "lcov", "badge"}
 
 // Kind is the report: packages, files, functions or lines.
 type Kind string
@@ -64,6 +64,8 @@ func Write(w io.Writer, format string, doc Doc, opt Options) error {
 		return cobertura(w, opt)
 	case "lcov":
 		return lcov(w, opt)
+	case "badge":
+		return badge(w, doc)
 	}
 	return fmt.Errorf("unknown format %q (use %s)", format, strings.Join(Formats, ", "))
 }
@@ -547,4 +549,50 @@ func lcov(w io.Writer, opt Options) error {
 		fmt.Fprintf(w, "BRF:%d\nBRH:%d\nLF:%d\nLH:%d\nend_of_record\n", brf, brh, lf, lh)
 	}
 	return nil
+}
+
+// ---- badge ---------------------------------------------------------------
+
+// badge writes a flat SVG badge "coverage | 87.5%" for a README, coloured by
+// the total: with -fail-under, green at or above it and red below; otherwise
+// on a scale from red (under 50 %) to bright green (90 % and more).
+func badge(w io.Writer, doc Doc) error {
+	t := doc.Total.Tenths()
+	value := report.FormatPct(t)
+	colour := "#9f9f9f" // no statements
+	switch {
+	case t < 0:
+	case doc.Threshold >= 0 && doc.Total.Below(doc.Threshold):
+		colour = "#e05d44"
+	case doc.Threshold >= 0:
+		colour = "#4c1"
+	case t >= 900:
+		colour = "#4c1"
+	case t >= 800:
+		colour = "#97ca00"
+	case t >= 700:
+		colour = "#a4a61d"
+	case t >= 600:
+		colour = "#dfb317"
+	case t >= 500:
+		colour = "#fe7d37"
+	default:
+		colour = "#e05d44"
+	}
+	const label = "coverage"
+	// Verdana 11px averages about 7px per character; textLength makes the
+	// renderer fit the text exactly into the box.
+	lw, vw := 7*len(label)+10, 7*len(value)+10
+	tw := lw + vw
+	_, err := fmt.Fprintf(w, `<svg xmlns="http://www.w3.org/2000/svg" width="%[1]d" height="20" role="img" aria-label="%[3]s: %[4]s">
+<title>%[3]s: %[4]s</title>
+<linearGradient id="s" x2="0" y2="100%%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
+<clipPath id="r"><rect width="%[1]d" height="20" rx="3" fill="#fff"/></clipPath>
+<g clip-path="url(#r)"><rect width="%[2]d" height="20" fill="#555"/><rect x="%[2]d" width="%[6]d" height="20" fill="%[5]s"/><rect width="%[1]d" height="20" fill="url(#s)"/></g>
+<g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+<text x="%[7]d" y="15" fill="#010101" fill-opacity=".3" textLength="%[8]d">%[3]s</text><text x="%[7]d" y="14" textLength="%[8]d">%[3]s</text>
+<text x="%[9]d" y="15" fill="#010101" fill-opacity=".3" textLength="%[10]d">%[4]s</text><text x="%[9]d" y="14" textLength="%[10]d">%[4]s</text>
+</g></svg>
+`, tw, lw, label, html.EscapeString(value), colour, vw, lw/2, lw-10, lw+vw/2, vw-10)
+	return err
 }

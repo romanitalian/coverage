@@ -66,7 +66,7 @@ Flags (every report):
   -exclude glob      leave out files or packages, e.g. "cmd/...", "*_mock.go"; repeatable
   -fail-under pct    exit 3 when total coverage is below pct
   -hide-above pct    hide rows with coverage at or above pct
-  -format name       table, json, markdown, html, cobertura, lcov (default table)
+  -format name       table, json, markdown, html, cobertura, lcov, badge (default table)
   -o file            write to file instead of stdout
 
 Flags (lines):
@@ -181,8 +181,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		doc.Rows = data.LineRows()
 	}
 	if *hideAbove >= 0 {
+		// Rows without statements (empty functions) have nothing to improve.
 		doc.Rows = slices.DeleteFunc(doc.Rows, func(r report.Row) bool {
-			return r.Statements > 0 && !r.Below(*hideAbove)
+			return r.Statements == 0 || !r.Below(*hideAbove)
 		})
 	}
 
