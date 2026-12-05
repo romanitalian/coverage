@@ -84,7 +84,7 @@ func TestOutputFileAndHideAbove(t *testing.T) {
 		t.Fatalf("code %d, stdout %q", code, out)
 	}
 	b, _ := os.ReadFile("f.json")
-	if !strings.Contains(string(b), `"name": "B"`) || strings.Contains(string(b), `"name": "A"`) {
+	if !strings.Contains(string(b), `"name": "B"`) || strings.Contains(string(b), `"name": "A"`) || strings.Contains(string(b), `"statements": 0`) {
 		t.Errorf("hide-above:\n%s", b)
 	}
 	t.Setenv("SOURCE_DATE_EPOCH", "1700000000")
